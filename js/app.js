@@ -2,6 +2,32 @@
   "use strict";
   const STORAGE_KEY = "shahinurPortfolioV2";
   const clone = value => JSON.parse(JSON.stringify(value));
+  const firebaseConfig = window.PORTFOLIO_FIREBASE_CONFIG || {};
+  const adminEmail = String(firebaseConfig.adminEmail || "").trim().toLowerCase();
+  const adminUid = String(firebaseConfig.adminUid || "").trim();
+  const hasFirebaseConfig = ["apiKey","authDomain","projectId","appId","adminEmail","adminUid"].every(key => {
+    const value = String(firebaseConfig[key] || "").trim();
+    return value && !value.startsWith("REPLACE_");
+  });
+  let firebaseAuth = null;
+  let portfolioRef = null;
+  let firebaseInitError = null;
+  if (hasFirebaseConfig) {
+    try {
+      if (!window.firebase) throw new Error("Firebase SDK did not load.");
+      const clientConfig = {...firebaseConfig};
+      delete clientConfig.adminEmail;
+      delete clientConfig.adminUid;
+      const app = window.firebase.apps.length ? window.firebase.app() : window.firebase.initializeApp(clientConfig);
+      firebaseAuth = app.auth();
+      portfolioRef = app.firestore().collection("portfolio").doc("public");
+    } catch (error) {
+      firebaseInitError = error;
+      console.error("Firebase could not be initialized.", error);
+    }
+  }
+  const firebaseReady = Boolean(firebaseAuth && portfolioRef);
+  let currentUser = null;
   let data = loadData();
   const $ = selector => document.querySelector(selector);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -17,13 +43,57 @@
   function loadData() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      const loaded = saved ? {...clone(DEFAULT_PORTFOLIO_DATA), ...JSON.parse(saved)} : clone(DEFAULT_PORTFOLIO_DATA);
+      const loaded = saved ? JSON.parse(saved) : clone(DEFAULT_PORTFOLIO_DATA);
       if (loaded.profile && loaded.profile.photo === "sajeeb.png") loaded.profile.photo = DEFAULT_PORTFOLIO_DATA.profile.photo;
-      return loaded;
+      return normalizeData(loaded);
     }
-    catch { return clone(DEFAULT_PORTFOLIO_DATA); }
+    catch (error) { console.error("Saved portfolio data could not be read.", error); return clone(DEFAULT_PORTFOLIO_DATA); }
   }
-  function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  function normalizeData(value) {
+    const defaults = clone(DEFAULT_PORTFOLIO_DATA);
+    const source = value && typeof value === "object" ? value : {};
+    return {
+      ...defaults,
+      ...source,
+      profile: {...defaults.profile, ...(source.profile && typeof source.profile === "object" ? source.profile : {})},
+      sections: {...defaults.sections, ...(source.sections && typeof source.sections === "object" ? source.sections : {})},
+      socials: Array.isArray(source.socials) ? source.socials : defaults.socials,
+      education: Array.isArray(source.education) ? source.education : defaults.education,
+      experience: Array.isArray(source.experience) ? source.experience : defaults.experience,
+      skills: Array.isArray(source.skills) ? source.skills : defaults.skills,
+      projects: Array.isArray(source.projects) ? source.projects : defaults.projects,
+      achievements: Array.isArray(source.achievements) ? source.achievements : defaults.achievements,
+      coding: Array.isArray(source.coding) ? source.coding : defaults.coding
+    };
+  }
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data));return true; }
+    catch(error) { console.error("Portfolio cache could not be updated.",error);return false; }
+  }
+  function showPortfolioStatus(message) {
+    const status = $("#portfolioStatus");
+    status.textContent = message;
+    status.hidden = !message;
+  }
+  async function loadPublishedData() {
+    if (!firebaseReady) {
+      showPortfolioStatus("Online portfolio is not connected to Firebase yet; showing this browser's saved content or the starter content.");
+      return;
+    }
+    try {
+      const snapshot = await portfolioRef.get();
+      if (!snapshot.exists) {
+        showPortfolioStatus("No portfolio has been published to Firebase yet; showing this browser's saved content or the starter content.");
+        return;
+      }
+      data = normalizeData(snapshot.data().content);
+      render();
+      showPortfolioStatus("");
+    } catch (error) {
+      console.error("Published portfolio data could not be loaded.", error);
+      showPortfolioStatus("Could not load the online portfolio. Showing saved content; check the Firebase configuration and Firestore rules.");
+    }
+  }
   function linkOrText(url, label) { const safe = safeUrl(url); return safe ? `<a href="${esc(safe)}" target="_blank" rel="noopener">${esc(label)}</a>` : ""; }
   function render() {
     const p = data.profile;
@@ -95,15 +165,75 @@
     document.querySelectorAll(".admin-tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));
     document.querySelectorAll(".admin-pane").forEach(x=>x.classList.toggle("active",x.id==="pane-"+tab));
   }
-  function openAdmin(){buildAdmin();$("#adminModal").classList.add("open");$("#adminModal").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";}
+  function isAdminUser(user) { return Boolean(user && user.uid===adminUid && user.email && user.email.trim().toLowerCase()===adminEmail); }
+  function showLoginMessage(message) { $("#adminLoginMessage").textContent=message; }
+  function showAdminLogin(message="") {
+    $("#adminLogin").classList.remove("admin-hidden");
+    $("#adminLayout").classList.add("admin-hidden");
+    $("#adminSignOut").classList.add("admin-hidden");
+    showLoginMessage(message || (!firebaseReady ? "Firebase is not configured or could not be loaded. Follow the setup steps in README.md." : ""));
+  }
+  function showAdminDashboard() {
+    $("#adminLogin").classList.add("admin-hidden");
+    $("#adminLayout").classList.remove("admin-hidden");
+    $("#adminSignOut").classList.remove("admin-hidden");
+    buildAdmin();
+  }
+  function openAdmin(){
+    $("#adminEmail").value=adminEmail && !adminEmail.startsWith("replace_") ? adminEmail : "";
+    $("#adminLoginButton").disabled=!firebaseReady;
+    $("#adminModal").classList.add("open");
+    $("#adminModal").setAttribute("aria-hidden","false");
+    document.body.style.overflow="hidden";
+    if(isAdminUser(currentUser))showAdminDashboard();else showAdminLogin();
+  }
   function closeAdmin(){$("#adminModal").classList.remove("open");$("#adminModal").setAttribute("aria-hidden","true");document.body.style.overflow="";}
   $("#adminOpen").addEventListener("click",openAdmin);$("#adminClose").addEventListener("click",closeAdmin);
   $("#adminModal").addEventListener("click",e=>{if(e.target.id==="adminModal")closeAdmin();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAdmin();});
   document.querySelectorAll(".admin-tab").forEach(btn=>btn.addEventListener("click",()=>activateTab(btn.dataset.tab)));
-  $("#saveAll").addEventListener("click",()=>{
+  $("#adminLoginForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const email=$("#adminEmail").value.trim().toLowerCase();
+    if(!firebaseReady){showAdminLogin(firebaseInitError ? "Firebase could not start. Check the browser console and Firebase setup." : "Firebase is not configured. Follow the setup steps in README.md.");return;}
+    if(email!==adminEmail){showLoginMessage("This email is not the configured administrator account.");return;}
+    $("#adminLoginButton").disabled=true;
+    showLoginMessage("Signing in...");
+    try {
+      await firebaseAuth.signInWithEmailAndPassword(email,$("#adminPassword").value);
+      $("#adminPassword").value="";
+    } catch(error) {
+      console.error("Admin sign-in failed.",error);
+      showLoginMessage("Sign-in failed. Check the admin email, password, and Firebase Authentication setup.");
+    } finally {
+      $("#adminLoginButton").disabled=false;
+    }
+  });
+  $("#adminSignOut").addEventListener("click",async()=>{
+    try { await firebaseAuth.signOut(); }
+    catch(error) { console.error("Admin sign-out failed.",error);$("#saveMessage").textContent="Could not sign out. Please try again."; }
+  });
+  if(firebaseAuth)firebaseAuth.onAuthStateChanged(user=>{
+    currentUser=user;
+    if(!user){if($("#adminModal").classList.contains("open"))showAdminLogin();return;}
+    if(isAdminUser(user)){if($("#adminModal").classList.contains("open"))showAdminDashboard();return;}
+    firebaseAuth.signOut().catch(error=>console.error("Unauthorized session could not be signed out.",error));
+    if($("#adminModal").classList.contains("open"))showAdminLogin("This account is not allowed to manage this portfolio.");
+  });
+  $("#saveAll").addEventListener("click",async()=>{
+    if(!firebaseReady || !isAdminUser(currentUser)){showAdminLogin("Please sign in with the configured administrator account before publishing.");return;}
     document.querySelectorAll("[data-profile]").forEach(el=>data.profile[el.dataset.profile]=el.value.trim());
-    persist();render();$("#saveMessage").textContent="Saved successfully in this browser.";
+    $("#saveMessage").textContent="Publishing portfolio...";
+    try {
+      await portfolioRef.set({content:data,updatedAt:window.firebase.firestore.FieldValue.serverTimestamp()});
+      const cached=persist();
+      render();
+      showPortfolioStatus("");
+      $("#saveMessage").textContent=cached ? "Published successfully. Your live portfolio is updated." : "Published online, but this browser could not update its local cache.";
+    } catch(error) {
+      console.error("Portfolio publish failed.",error);
+      $("#saveMessage").textContent="Publish failed. Check your connection, Firebase login, and Firestore rules.";
+    }
   });
   $("#addSocial").addEventListener("click",()=>{const name=prompt("Social platform name");if(!name)return;const url=prompt("Profile URL")||"";data.socials.push({name,url});buildAdmin();render();});
   $("#socialFields").addEventListener("click",e=>{
@@ -120,11 +250,12 @@
     if(del){const [key,index]=del.dataset.delete.split(":");if(confirm("Delete this item?")){data[key].splice(+index,1);buildAdmin();render();}}
   });
   $("#exportData").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="shahinur-portfolio-data.json";a.click();URL.revokeObjectURL(url);});
-  $("#importData").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(reader.result);if(!imported.profile||!imported.sections)throw new Error("Invalid format");data=imported;persist();buildAdmin();render();$("#saveMessage").textContent="Data imported successfully.";}catch{alert("Could not import this file. Please choose a portfolio JSON export.");}};reader.readAsText(file);e.target.value="";});
-  $("#resetData").addEventListener("click",()=>{if(confirm("Reset all portfolio content to the original demo data?")){data=clone(DEFAULT_PORTFOLIO_DATA);persist();buildAdmin();render();$("#saveMessage").textContent="Demo data restored."; }});
+  $("#importData").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(reader.result);if(!imported.profile||!imported.sections)throw new Error("Invalid format");data=normalizeData(imported);buildAdmin();render();$("#saveMessage").textContent="Imported into the editor. Save all changes to publish it.";}catch(error){console.error("Portfolio import failed.",error);alert("Could not import this file. Please choose a valid portfolio JSON export.");}};reader.readAsText(file);e.target.value="";});
+  $("#resetData").addEventListener("click",()=>{if(confirm("Reset all portfolio content to the original demo data? Save all changes to publish this reset.")){data=clone(DEFAULT_PORTFOLIO_DATA);buildAdmin();render();$("#saveMessage").textContent="Demo data restored in the editor. Save to publish."; }});
   $("#themeBtn").addEventListener("click",()=>{document.body.classList.toggle("light");localStorage.setItem("shahinurTheme",document.body.classList.contains("light")?"light":"dark");});
   if(localStorage.getItem("shahinurTheme")==="light")document.body.classList.add("light");
   $("#menuBtn").addEventListener("click",()=>$("#navLinks").classList.toggle("open"));
   $("#navLinks").addEventListener("click",e=>{if(e.target.closest("a"))$("#navLinks").classList.remove("open");});
   render();
+  loadPublishedData();
 })();
