@@ -10,11 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="js/data.js" defer></script>
-  <script src="js/firebase-config.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -29,12 +25,9 @@
       <div class="nav-actions">
         <button class="icon-button" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">☼</button>
         <button class="icon-button menu-toggle" id="menuBtn" aria-label="Toggle menu">☰</button>
-        <button class="button button-small button-outline" id="adminOpen">Admin <span>↗</span></button>
       </div>
     </div>
   </header>
-
-  <p class="portfolio-status" id="portfolioStatus" role="status" hidden></p>
   <main id="app">
     <section class="hero-section" id="home">
       <div class="container hero-grid">
@@ -109,34 +102,5 @@
 
   <footer class="site-footer"><div class="container footer-inner"><a class="brand" href="#home">SR<span>.</span></a><p>Designed with purpose · © <span id="year"></span> Md Shahinur Rahman</p><a href="#home" class="back-top">BACK TO TOP ↑</a></div></footer>
 
-  <div class="modal-backdrop" id="adminModal" aria-hidden="true">
-    <section class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
-      <div class="admin-top"><div><p class="eyebrow">PORTFOLIO CONTROL CENTER</p><h2 id="adminTitle">Admin <span>Dashboard</span></h2><p class="admin-note">Sign in to manage and publish your portfolio.</p></div><div class="admin-top-actions"><button class="button button-outline admin-hidden" id="adminSignOut" type="button">Sign out</button><button class="icon-button" id="adminClose" aria-label="Close admin">✕</button></div></div>
-      <div class="admin-login" id="adminLogin">
-        <form id="adminLoginForm">
-          <h3>Admin sign in</h3>
-          <p class="admin-note">Only the configured administrator can manage this portfolio.</p>
-          <div class="admin-field"><label for="adminEmail">Admin email</label><input id="adminEmail" type="email" autocomplete="username" required></div>
-          <div class="admin-field"><label for="adminPassword">Password</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
-          <button class="button button-primary" id="adminLoginButton" type="submit">Sign in</button>
-          <p class="admin-login-message" id="adminLoginMessage" role="status"></p>
-        </form>
-      </div>
-      <div class="admin-layout admin-hidden" id="adminLayout">
-        <aside class="admin-sidebar"><button class="admin-tab active" data-tab="profile">Profile & Links</button><button class="admin-tab" data-tab="sections">Sections</button><button class="admin-tab" data-tab="education">Education</button><button class="admin-tab" data-tab="experience">Experience</button><button class="admin-tab" data-tab="skills">Skills</button><button class="admin-tab" data-tab="projects">Projects</button><button class="admin-tab" data-tab="achievements">Achievements</button><button class="admin-tab" data-tab="coding">Coding Profiles</button></aside>
-        <div class="admin-content">
-          <div class="admin-pane active" id="pane-profile"><h3>Personal information</h3><div id="profileFields" class="form-grid"></div><h3>Social links</h3><div id="socialFields"></div><button class="button button-outline" id="addSocial">+ Add social link</button></div>
-          <div class="admin-pane" id="pane-sections"><h3>Show or hide website sections</h3><div id="sectionControls" class="visibility-list"></div></div>
-          <div class="admin-pane" id="pane-education"><div class="pane-head"><h3>Education</h3><button class="button button-small button-primary" id="addEducation">+ Add</button></div><div id="educationEditor"></div></div>
-          <div class="admin-pane" id="pane-experience"><div class="pane-head"><h3>Experience</h3><button class="button button-small button-primary" id="addExperience">+ Add</button></div><div id="experienceEditor"></div></div>
-          <div class="admin-pane" id="pane-skills"><div class="pane-head"><h3>Skills</h3><button class="button button-small button-primary" id="addSkill">+ Add</button></div><div id="skillsEditor"></div></div>
-          <div class="admin-pane" id="pane-projects"><div class="pane-head"><h3>Projects</h3><button class="button button-small button-primary" id="addProject">+ Add</button></div><div id="projectsEditor"></div></div>
-          <div class="admin-pane" id="pane-achievements"><div class="pane-head"><h3>Achievements</h3><button class="button button-small button-primary" id="addAchievement">+ Add</button></div><div id="achievementsEditor"></div></div>
-          <div class="admin-pane" id="pane-coding"><div class="pane-head"><h3>Coding profiles</h3><button class="button button-small button-primary" id="addCoding">+ Add</button></div><div id="codingEditor"></div></div>
-          <div class="admin-footer"><button class="button button-primary" id="saveAll">Save all changes</button><button class="button button-outline" id="exportData">Export JSON</button><label class="button button-outline file-label">Import JSON<input type="file" id="importData" accept=".json,application/json" hidden></label><button class="button button-danger" id="resetData">Reset demo data</button><span id="saveMessage" role="status"></span></div>
-        </div>
-      </div>
-    </section>
-  </div>
 </body>
 </html>

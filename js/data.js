@@ -1,4 +1,4 @@
-/* Edit the default portfolio content here, or use the Admin Dashboard on the website. */
+/* Edit all portfolio information here. This file is the public source of truth. */
 window.DEFAULT_PORTFOLIO_DATA = {
   "profile": {
     "name": "Md Shahinur Rahman",
