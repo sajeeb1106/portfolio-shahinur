@@ -9,3 +9,24 @@
 .orbit{display:none}.profile-frame{padding:9px;background:linear-gradient(140deg,var(--blue),var(--violet),var(--mint));transform:none;box-shadow:0 0 0 1px #ffffff20,0 20px 55px #55c7ff30;border-radius:50%}.profile-placeholder,.profile-frame img{border-radius:50%;transform:none}.profile-placeholder[hidden],.profile-frame img[hidden]{display:none}
 
 .admin-hidden{display:none!important}.admin-top-actions{display:flex;align-items:center;gap:10px}.admin-login{padding:30px;max-width:480px;margin:0 auto}.admin-login form{padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.admin-login h3{font:600 1.15rem "Space Grotesk";margin:0 0 8px}.admin-login-message{min-height:1.2em;color:#ff9eaa;font-size:.8rem;margin:14px 0 0}.admin-login button:disabled{opacity:.55;cursor:not-allowed}.portfolio-status{position:relative;z-index:2;margin:0;padding:10px 5%;background:#ffcf5a;color:#1b1608;text-align:center;font-size:.82rem}
+
+@keyframes rise-in{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gentle-float{0%,100%{translate:0 0}50%{translate:0 -8px}}
+.hero-copy>*{animation:rise-in .75s cubic-bezier(.2,.7,.2,1) both}
+.hero-copy>*:nth-child(2){animation-delay:.08s}
+.hero-copy>*:nth-child(3){animation-delay:.16s}
+.hero-copy>*:nth-child(4){animation-delay:.24s}
+.hero-copy>*:nth-child(5){animation-delay:.32s}
+.hero-copy>*:nth-child(6){animation-delay:.4s}
+.hero-visual .profile-frame{animation:rise-in .9s .12s cubic-bezier(.2,.7,.2,1) both}
+.floating-card{animation:gentle-float 4s ease-in-out infinite}
+.float-bottom{animation-delay:-2s}
+.scroll-cue span{animation:gentle-float 1.8s ease-in-out infinite}
+.reveal-on-scroll{opacity:0;transform:translateY(24px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1);transition-delay:var(--reveal-delay,0ms)}
+.reveal-on-scroll.is-visible{opacity:1;transform:translateY(0)}
+.timeline-item,.experience-card,.skill-card,.project-card,.achievement-card,.coding-card,.stat-panel{transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+.timeline-item:hover,.experience-card:hover,.skill-card:hover,.project-card:hover,.achievement-card:hover,.coding-card:hover,.stat-panel:hover{transform:translateY(-5px);border-color:#55c7ff55;box-shadow:0 18px 45px #0002}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .reveal-on-scroll{opacity:1;transform:none}
+}

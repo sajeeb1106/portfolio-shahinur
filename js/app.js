@@ -118,6 +118,41 @@
     });
   }
 
+  function setupRevealAnimations() {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || !("IntersectionObserver" in window)) return;
+
+    const revealGroups = [
+      ".section-heading",
+      ".about-main, .stat-panel, .quote-panel",
+      ".timeline-item",
+      ".experience-card",
+      ".skill-card",
+      ".project-card",
+      ".achievement-card",
+      ".coding-card",
+      ".contact-panel, .social-hub"
+    ];
+
+    revealGroups.forEach(selector => {
+      document.querySelectorAll(selector).forEach((element, index) => {
+        element.classList.add("reveal-on-scroll");
+        element.style.setProperty("--reveal-delay", `${Math.min(index * 85, 340)}ms`);
+      });
+    });
+
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          currentObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -45px 0px" });
+
+    document.querySelectorAll(".reveal-on-scroll").forEach(element => observer.observe(element));
+  }
+
   $("#themeBtn").addEventListener("click", () => {
     document.body.classList.toggle("light");
     localStorage.setItem("shahinurTheme", document.body.classList.contains("light") ? "light" : "dark");
@@ -131,4 +166,5 @@
   });
 
   render();
+  setupRevealAnimations();
 })();
